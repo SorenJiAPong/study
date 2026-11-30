@@ -49,16 +49,16 @@ async def main():
         await gen(dn)
     # 删除窗口外的旧 MP3（送回收站，不永久销毁）
     deleted = []
+    import re
     for f in os.listdir(OUT):
-        if f.startswith('day') and f.endswith('.mp3'):
-            try:
-                dn = int(f[3:5])
-            except Exception:
-                continue
-            if dn not in window:
-                path = os.path.abspath(os.path.join(OUT, f))
-                if recycle(path):
-                    deleted.append(f)
+        m = re.match(r'day(\d+)\.mp3$', f)
+        if not m:
+            continue
+        dn = int(m.group(1))  # 解析完整数字，兼容三位数编号（day115+）
+        if dn not in window:
+            path = os.path.abspath(os.path.join(OUT, f))
+            if recycle(path):
+                deleted.append(f)
     print('DELETED_OLD', deleted)
 
 asyncio.run(main())

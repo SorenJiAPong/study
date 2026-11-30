@@ -34,6 +34,14 @@
 - 推送：本次 commit 同时补齐了 8/31 那次写入磁盘但未提交的 memory.md 记录；speech 文件随本次提交一并 push 至 origin/main（SorenJiAPong/study）
 - 耗时：TTS 生成约 1 分钟
 
+### 2026-09-21（周一自动化执行）
+- 状态：✅ 全部成功
+- curDay=46，窗口 [45–51]（计划起始日 2026-08-07）
+- 生成 7 个 MP3：day45–day51（约 2.5–3.6 MB / 个，合计 ~22.1 MB）
+- 回收旧文件：day31–day37.mp3（上一轮 9/7 生成的窗口，已送回收站，可还原）
+- 推送：`915273a..187c260 main -> main`（SorenJiAPong/study）
+- 耗时：TTS 生成约 2 分 40 秒
+
 ## 注意事项 / 经验
 - TTS 步骤耗时约 5 分钟，应放后台执行并等待完成，不要用短超时前台跑。
 - 窗口算法：`endD = min(total, curDay+5)`，`startD = endD-6`，即包含今天及后 5 天、前 1 天。
