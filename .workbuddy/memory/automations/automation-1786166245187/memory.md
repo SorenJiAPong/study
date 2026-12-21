@@ -40,3 +40,19 @@
 - 误删说明：首轮 bug 曾把新生成的 day115~121 与旧 day45~51 一起送回收站（可还原，未永久销毁）；重跑已重新生成 day115~121。回收站中的重复/旧文件未做永久删除。
 - 第3步：commit `每周重生成政治晓晓温柔语音(滚动一周)` 并 push origin main 成功（c129deb..ec8e98d）。
 - 后续维护要点：edge-tts 需保持较新版本；`_gen_speech_week.py` 天数解析已支持三位数，未来四位数（day1000+）仍适用该正则。
+
+## 2026-11-30 16:23 重复触发（幂等重跑）
+- 距上次成功执行约 2 分钟被再次触发，仍按三步完整重跑。
+- 第1步 node 成功，窗口同为 day115~121（curDay=116，未跨日）。
+- 第2步 edge-tts 7.4.1 成功生成 7 个 MP3，字节大小与上轮完全一致（TTS 输出确定性、幂等），`DELETED_OLD []`。
+- 第3步 commit + push 成功（ec8e98d..6244f81），仅 memory.md 有实际 diff，MP3 无冗余变更。
+- 结论：重复触发无害，未产生重复文件或额外删除；无需人工干预。
+
+## 2026-12-14 (周一) 执行 —— 失败（新错误类型 IncompleteAudio）
+- 计划天 curDay=130，窗口 days=[129,130,131,132,133,134,135]（第 129–135 天）。
+- 第1步 node 成功：node 版本目录已更新为 `22.23.4-6`（用户给的 `22.22.2` 路径依旧不存在），写出 speech_src/day129~135.txt。
+- 第2步：edge-tts 7.4.1 **失败**，但错误类型与历史三次 403 不同：`edge_tts.exceptions.IncompleteAudio: The service closed the connection before it finished sending the audio (close code 1006)`，收到 turn.start / response / 多个 audio.metadata 后连接被关闭，未收到完整音频。脚本在首天 day129 的 gen() 崩溃（asyncio.run 退出码 1）。
+  - 诊断：更接近服务端中途断连/网络抖动（1006），而非 403 GEC 握手拒绝；edge-tts 已是修复过 403 的 7.4.1。裸连可达。
+  - 清理：遗留截断残骸 speech/day129.mp3（1,195,200 字节，非完整音频）已用 send2trash 送回收站；旧 MP3（day115–121，Nov 30）保持不变、未删除（脚本崩溃未走到删除循环）。
+- 第3步：**未执行**（任一步失败立即停止，不提交不推送）。
+- 待观察：若后续仍报 IncompleteAudio/1006，可考虑在 `_gen_speech_week.py` 的 gen() 加有限重试（3 次 + 退避）对抗偶发断连；本次严格按用户"失败立即停止"铁律未重试、未提交。
